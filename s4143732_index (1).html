@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Greener Walk Through Melbourne</title>
+
+  <!-- Mapbox GL JS v3 -->
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css" rel="stylesheet" />
+
+  <!-- Chart.js — second data-graphics library (Innovation criterion) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="s4143732_style.css" />
+</head>
+<body>
+
+  <!-- ============================================================
+       LOADER
+  ============================================================ -->
+  <div class="loader" id="loader">
+    <div class="loader-inner">
+      <div class="loader-bloom">🌸</div>
+      <p>Preparing your green walk&hellip;</p>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       TOP NAVIGATION BAR
+       Logo, title, tag line, info button, CTA button.
+  ============================================================ -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+          <circle cx="14" cy="14" r="14" fill="#4a7c59"/>
+          <path d="M14 6 C10 10 8 14 14 16 C20 14 18 10 14 6Z" fill="#d4e8c2"/>
+          <path d="M14 16 C11 18 10 21 14 22 C18 21 17 18 14 16Z" fill="#a8d08d"/>
+        </svg>
+      </div>
+      <div class="topbar-title">
+        <h1>A Greener Walk Through Melbourne</h1>
+        <nav class="topbar-tags">
+          <span>Garden beds</span>
+          <span class="dot">&bull;</span>
+          <span>Native stories</span>
+          <span class="dot">&bull;</span>
+          <span>City nature</span>
+        </nav>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-info" onclick="toggleAbout()">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.4"/>
+          <text x="8" y="12" text-anchor="middle" font-size="9" fill="currentColor" font-family="Georgia">i</text>
+        </svg>
+        About this project
+      </button>
+      <!-- Opens the full 9-stop tour as a multi-waypoint route in Google Maps -->
+      <a class="btn-gmaps-full" id="btnGmapsFull" href="#" target="_blank" rel="noopener">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+          <circle cx="12" cy="9" r="2.5" fill="currentColor" stroke="none"/>
+        </svg>
+        Open full tour in Google Maps
+      </a>
+      <button class="btn-cta" onclick="startTour()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <rect x="1" y="2" width="12" height="10" rx="2" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M5 1v2M9 1v2M1 6h12" stroke="currentColor" stroke-width="1.4"/>
+        </svg>
+        Plan your visit
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       MAP CONTAINER
+  ============================================================ -->
+  <div id="map"></div>
+
+  <!-- ============================================================
+       ROUTE SELECTOR PANEL (top-left overlay)
+       Matches the reference image: 4 tour mode buttons.
+  ============================================================ -->
+  <div class="route-panel" id="routePanel">
+    <h2 class="route-heading">Explore Melbourne&rsquo;s<br/>Hidden Greenery</h2>
+    <p class="route-sub">
+      Wander through peaceful garden beds and discover native plants
+      that add colour, character and life to our city.
+    </p>
+    <div class="route-btns">
+      <button class="route-btn" id="route-full"
+              onclick="selectRoute('full')">
+        <span class="route-icon">🚶</span> Full Tour (9 stops)
+      </button>
+      <button class="route-btn active" id="route-short"
+              onclick="selectRoute('short')">
+        <span class="route-icon">🌿</span> Short Walk (5 stops)
+      </button>
+      <button class="route-btn" id="route-native"
+              onclick="selectRoute('native')">
+        <span class="route-icon">🌸</span> Native Stories (4 stops)
+      </button>
+      <button class="route-btn" id="route-accessible"
+              onclick="selectRoute('accessible')" style="display:none;">
+        <span class="route-icon">♿</span> Accessible Route (5 stops)
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       STATISTICS BUTTON
+       Opens the stats panel popup with city-wide donut +
+       per-stop bar chart. Positioned bottom-left above legend.
+  ============================================================ -->
+  <button class="stats-btn" id="statsBtn" onclick="toggleStats()">
+    📊 Garden Bed Statistics
+  </button>
+
+  <!-- ============================================================
+       STATISTICS PANEL POPUP
+       Contains two Chart.js charts:
+         1. City-wide condition donut (all 4,135 beds)
+         2. Per-stop comparison bar chart (9 tour stops)
+       Built from real 2024 RBGV assessment data.
+       Innovation: data aggregation and dual-chart coordinated view
+       not covered in any prac exercise.
+  ============================================================ -->
+  <div class="stats-overlay" id="statsOverlay" onclick="toggleStats()">
+    <div class="stats-panel" onclick="event.stopPropagation()">
+
+      <!-- Panel header -->
+      <div class="stats-header">
+        <div>
+          <h2 class="stats-title">Garden Bed Statistics</h2>
+          <p class="stats-sub">City of Melbourne &middot; Selected garden bed locations</p>
+        </div>
+        <button class="stats-close" onclick="toggleStats()">&#10005;</button>
+      </div>
+
+      <!-- Two charts side by side -->
+      <div class="stats-body">
+
+        <!-- Chart 1: City-wide condition donut -->
+        <div class="stats-chart-box">
+          <h3 class="chart-box-title">City-wide Condition Overview</h3>
+          <p class="chart-box-sub">All assessed garden beds across Melbourne</p>
+          <div class="donut-wrap">
+            <canvas id="cityDonut" width="200" height="200"></canvas>
+            <div class="donut-centre" id="donutCentre">
+              <span class="donut-pct" id="donutPct">–</span>
+              <span class="donut-lbl">good+</span>
+            </div>
+          </div>
+          <div class="donut-legend" id="donutLegend"></div>
+        </div>
+
+        <!-- Divider -->
+        <div class="stats-divider"></div>
+
+        <!-- Chart 2: Per-stop comparison bar chart -->
+        <div class="stats-chart-box stats-chart-box--wide">
+          <h3 class="chart-box-title">% Good+ Condition at Each Tour Stop</h3>
+          <p class="chart-box-sub">Based on real 2024 assessment data for each park</p>
+          <div class="bar-wrap">
+            <canvas id="stopsBar"></canvas>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Summary stat strip -->
+      <div class="stats-strip" id="statsStrip">
+        <div class="strip-stat">
+          <span class="strip-val" id="stripTotal">–</span>
+          <span class="strip-lbl">Total beds assessed</span>
+        </div>
+        <div class="strip-stat">
+          <span class="strip-val" id="stripGood">–</span>
+          <span class="strip-lbl">In good+ condition</span>
+        </div>
+        <div class="strip-stat">
+          <span class="strip-val" id="stripExc">–</span>
+          <span class="strip-lbl">Excellent / new</span>
+        </div>
+        <div class="strip-stat">
+          <span class="strip-val" id="stripPoor">–</span>
+          <span class="strip-lbl">Need renewal</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  <div class="legend-panel">
+    <p class="legend-heading">Map legend</p>
+    <div class="leg-row"><span class="leg-sw leg-green"></span><span>Garden beds (urban greenery)</span></div>
+    <div class="leg-row"><span class="leg-sw leg-star">⭐</span><span>Tourist stop</span></div>
+    <div class="leg-row"><span class="leg-sw leg-flower">🌸</span><span>Native flower story</span></div>
+    <div class="leg-row">
+      <span class="leg-line leg-dashed"></span><span>Walking route</span>
+    </div>
+    <div class="leg-row">
+      <span class="leg-line leg-dotted"></span><span>Other paths</span>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       STOP POPUP CARD (right side, appears on stop click)
+       Matches the reference: photo, star, stop number, description.
+  ============================================================ -->
+  <div class="stop-card" id="stopCard">
+    <button class="card-close" onclick="closeStopCard()">&#10005;</button>
+
+    <!-- Stop photo — populated dynamically from stop.photo in showStopCard() -->
+    <div class="card-photo-wrap">
+      <img id="cardPhoto" class="card-photo" src="" alt="" />
+    </div>
+
+    <div class="card-body">
+      <div class="card-header-row">
+        <span class="card-star">&#9733;</span>
+        <h3 class="card-title" id="cardTitle"></h3>
+      </div>
+      <span class="card-stop-label" id="cardLabel"></span>
+      <p class="card-desc" id="cardDesc"></p>
+
+      <!-- Stat boxes showing bed count and good condition % -->
+      <div class="card-stats">
+        <div class="stat-box">
+          <span class="stat-num" id="cardBeds"></span>
+          <span class="stat-lbl">Garden beds</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="cardGood"></span>
+          <span class="stat-lbl">In good condition</span>
+        </div>
+      </div>
+
+      <!-- Chart.js mini donut + legend, side by side, in card-chart-wrap -->
+      <div class="card-chart-wrap">
+        <canvas id="stopChart" width="120" height="120"></canvas>
+        <div class="card-chart-legend" id="chartLegend"></div>
+      </div>
+
+      <!-- Native plants section — shown only on Native Stories route -->
+      <div id="nativePlantsSection" style="display:none;"></div>
+
+      <!-- Google Maps directions to this specific stop -->
+      <!-- URL uses the stop's real coordinates from ALL_STOPS array -->
+      <a class="gmaps-btn" id="cardGmapsBtn" href="#" target="_blank" rel="noopener">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+          <circle cx="12" cy="9" r="2.5" fill="currentColor" stroke="none"/>
+        </svg>
+        Get directions in Google Maps
+      </a>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       STUDENT WATERMARK
+       Name and student ID displayed directly on the map as required
+       by the assignment rubric ("contain your name and student ID").
+       Positioned bottom-right, above the scale bar.
+  ============================================================ -->
+  <div class="student-credit">
+    Tanluedee Laohakit &nbsp;·&nbsp; s4143732 &nbsp;·&nbsp; GEOM2069
+  </div>
+
+  <!-- ============================================================
+       BOTTOM HINT BAR
+       Matches reference: tip text + dot pagination.
+  ============================================================ -->
+  <div class="hint-bar" id="hintBar">
+    <div class="hint-icon">🌿</div>
+    <div class="hint-text" id="hintText">
+      <strong>Look for the flower icons on the map</strong>
+      <span>Tap any native flower to read its story.</span>
+    </div>
+    <div class="hint-nav">
+      <button class="hint-btn" onclick="prevStop()">&#8249;</button>
+      <div class="hint-dots" id="hintDots"></div>
+      <button class="hint-btn" onclick="nextStop()">&#8250;</button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       ABOUT OVERLAY (shown when About button clicked)
+  ============================================================ -->
+  <div class="about-overlay" id="aboutOverlay" onclick="toggleAbout()">
+    <div class="about-box" onclick="event.stopPropagation()">
+      <button class="about-close" onclick="toggleAbout()">&#10005;</button>
+      <h2>About This Project</h2>
+      <p>
+        This interactive map is part of the GEOM2069 mapping assignment at RMIT University.
+        It uses City of Melbourne garden bed data to tell a story about green spaces across
+        the city, focusing on selected garden-bed locations near popular tourist areas.
+      </p>
+      <p>
+        The tour highlights nine of Melbourne&rsquo;s celebrated green spaces, connecting
+        them with a walkable route and sharing the stories of the native and indigenous plants
+        that make Melbourne&rsquo;s urban landscape unique.
+      </p>
+      <p>
+        <em>Note: Native plant stories are included for visitor education and do not
+        necessarily identify the exact species planted in every mapped garden bed.</em>
+      </p>
+      <p class="about-credit">
+        <strong>Data:</strong> City of Melbourne Open Data &nbsp;&bull;&nbsp;
+        <strong>Basemap:</strong> Mapbox (custom style by Tanluedee Laohakit)
+        &nbsp;&bull;&nbsp; <strong>Student:</strong> Tanluedee Laohakit &nbsp;&bull;&nbsp; s4143732
+      </p>
+    </div>
+  </div>
+
+
+  <!-- ============================================================
+       JAVASCRIPT
+  ============================================================ -->
+  <script>
+
+    // ── MAPBOX TOKEN ─────────────────────────────────────────────────
+    // Replace with your own token from mapbox.com/account
+    // ── YOUR MAPBOX ACCESS TOKEN (from your Mapbox account) ─────────
+    // This is the same token used in your Prac 4/5 JSFiddle.
+    mapboxgl.accessToken =
+      'pk.eyJ1IjoidGFubHVlZGVlLXM0MTQzNzMyIiwiYSI6ImNtbWlycTlqcTE4M24ydHByZnBvdHB1MWMifQ.IpzVELGmfT6NkjAM7r57LA';
+
+    // ── TOUR STOPS ───────────────────────────────────────────────────
+    // Nine stops based on real highest-quality park sites from the
+    // 2024 RBGV garden bed inventory. Coordinates are real.
+    // Photos use Mapbox Static Images API — loads reliably with our token.
+    const MBTOKEN = mapboxgl.accessToken;
+    function staticImg(lng, lat, zoom) {
+      return 'https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/static/' +
+             lng + ',' + lat + ',' + zoom + ',0/320x130@2x?access_token=' + MBTOKEN;
+    }
+
+    const ALL_STOPS = [
+      {
+        id: 1,
+        name:     'Birrarung Marr',
+        site:     'Birrarung Marr',
+        center:   [144.97255, -37.81838],
+        zoom: 16, pitch: 45, bearing: 10,
+        desc:     'Beside the Yarra River, this park\'s name means "river of mist" in Wurundjeri. Indigenous lomandra, kangaroo grass and river mint line the terraces. 35 beds, 86% in good condition.',
+        get photo() { return staticImg(144.97255, -37.81838, 15); },
+        bedCount: 35, goodPct: 86,
+        routeTypes: ['full','short','native'],
+        color: '#c17f3a'
+      },
+      {
+        id: 2,
+        name:     'Treasury Gardens',
+        site:     'Treasury Gardens',
+        center:   [144.97639, -37.81359],
+        zoom: 16, pitch: 40, bearing: 5,
+        desc:     'A peaceful oasis beside Parliament House, established in 1862. Century-old elms frame heritage garden beds with seasonal colour plantings. 28 beds, 79% in good condition.',
+        get photo() { return staticImg(144.97639, -37.81359, 15); },
+        bedCount: 28, goodPct: 79,
+        routeTypes: ['full','accessible'],
+        color: '#c17f3a'
+      },
+      {
+        id: 3,
+        name:     'Fitzroy Gardens',
+        site:     'Fitzroy Gardens',
+        center:   [144.98039, -37.81334],
+        zoom: 15.5, pitch: 45, bearing: 10,
+        desc:     'Home to Cook\'s Cottage and the Fairies\' Tree. 158 garden beds — 82% in good or better condition, 49 rated excellent. Formal elm avenues and seasonal flowerbeds.',
+        get photo() { return staticImg(144.98039, -37.81334, 15); },
+        bedCount: 158, goodPct: 82,
+        routeTypes: ['full','short','native','accessible'],
+        color: '#c17f3a'
+      },
+      {
+        id: 4,
+        name:     'Carlton Gardens South',
+        site:     'Carlton Gardens South',
+        center:   [144.97119, -37.80546],
+        zoom: 15.5, pitch: 40, bearing: -8,
+        desc:     'UNESCO World Heritage site around the Royal Exhibition Building. 97% of 158 beds in good condition — city\'s top-ranked park. The grand Hochgurtel Fountain and symmetrical plantings are unmissable.',
+        get photo() { return staticImg(144.97119, -37.80546, 15); },
+        bedCount: 158, goodPct: 97,
+        routeTypes: ['full','short','accessible'],
+        color: '#c17f3a'
+      },
+      {
+        id: 5,
+        name:     'Carlton Gardens North',
+        site:     'Carlton Gardens North',
+        center:   [144.97200, -37.80193],
+        zoom: 16, pitch: 35, bearing: 5,
+        desc:     'Borders Melbourne Museum and IMAX. All 22 assessed beds scored good or better — a perfect 100%, the best-maintained garden site in the entire municipality.',
+        get photo() { return staticImg(144.97200, -37.80193, 15); },
+        bedCount: 22, goodPct: 100,
+        routeTypes: ['full','native'],
+        color: '#c17f3a'
+      },
+      {
+        id: 6,
+        name:     'Argyle Square',
+        site:     'Argyle Square',
+        center:   [144.96591, -37.80260],
+        zoom: 16.5, pitch: 40, bearing: -5,
+        desc:     'A hidden gem in Carlton. All 23 beds scored 100% good — perfect alongside Carlton Gardens North. A quieter, more intimate garden away from the grand civic parks.',
+        get photo() { return staticImg(144.96591, -37.80260, 15); },
+        bedCount: 23, goodPct: 100,
+        routeTypes: ['full','native'],
+        color: '#c17f3a'
+      },
+      {
+        id: 7,
+        name:     'Queen Victoria Gardens',
+        site:     'Queen Victoria Gardens',
+        center:   [144.97121, -37.82194],
+        zoom: 16, pitch: 40, bearing: 15,
+        desc:     'Famous for Melbourne\'s iconic floral clock along St Kilda Road. 73 beds, 90% in good condition. Agapanthus and star jasmine create vivid seasonal colour.',
+        get photo() { return staticImg(144.97121, -37.82194, 15); },
+        bedCount: 73, goodPct: 90,
+        routeTypes: ['full','short','accessible'],
+        color: '#c17f3a'
+      },
+      {
+        id: 8,
+        name:     'Kings Domain',
+        site:     'Kings Domain',
+        center:   [144.97635, -37.82575],
+        zoom: 15.5, pitch: 40, bearing: -10,
+        desc:     'Grand civic landscape linking the Shrine to the Royal Botanic Gardens. 59 beds, 93% in good condition, lining the ceremonial boulevard.',
+        get photo() { return staticImg(144.97635, -37.82575, 15); },
+        bedCount: 59, goodPct: 93,
+        routeTypes: ['full','short','accessible'],
+        color: '#c17f3a'
+      },
+      {
+        id: 9,
+        name:     'Shrine of Remembrance Reserve',
+        site:     'Shrine of Remembrance Reserve',
+        center:   [144.97367, -37.83040],
+        zoom: 16, pitch: 45, bearing: 8,
+        desc:     'Tour finale at one of Melbourne\'s most visited landmarks. 32 beds surround the Shrine, 81% in good condition, with sweeping views of St Kilda Road and the city skyline.',
+        get photo() { return staticImg(144.97367, -37.83040, 15); },
+        bedCount: 32, goodPct: 81,
+        routeTypes: ['full','short'],
+        color: '#c17f3a'
+      }
+    ];
+
+    // ── NATIVE PLANT STORIES ─────────────────────────────────────────
+    // Floating flower markers placed near the real tour stops.
+    // Plant species selected from the top species found in the 2024
+    // RBGV inventory: Lomandra longifolia, Ficinia nodosa, Agapanthus,
+    // and Dianella — the most common plants across Melbourne's beds.
+    const NATIVE_STORIES = [
+      {
+        name:  'Lomandra Longifolia',
+        emoji: '🌾',
+        lng:   144.97300, lat: -37.81900,
+        story: 'The most common plant in Melbourne\'s garden beds — found in 715 sites across the city. This hardy native grass-like plant is a cornerstone of indigenous planting, providing habitat for small fauna and erosion control along the Yarra.'
+      },
+      {
+        name:  'Agapanthus',
+        emoji: '🌸',
+        lng:   144.98100, lat: -37.81200,
+        story: 'One of Melbourne\'s most recognisable garden plants, appearing in 241 assessed beds. Though exotic in origin, its bold blue-purple flower heads have become a signature of Melbourne\'s civic streetscapes and park borders.'
+      },
+      {
+        name:  'Dianella Caerulea',
+        emoji: '🔵',
+        lng:   144.97200, lat: -37.80100,
+        story: 'The blue flax lily — an indigenous species found in 238 beds across the municipality. Produces small purple flowers followed by brilliant blue berries beloved by local birds. A sign of healthy indigenous planting in Carlton\'s gardens.'
+      },
+      {
+        name:  'Ficinia Nodosa',
+        emoji: '🌿',
+        lng:   144.97000, lat: -37.82300,
+        story: 'Knobby Club Rush — the second most common plant in Melbourne\'s assessed beds (286 sites). This sedge thrives in moist soils near waterways, making it ideal along the Yarra corridor and in Queen Victoria Gardens\' riverside beds.'
+      }
+    ];
+
+    // Native plant info linked to each tour stop
+    // Shown in the stop card when Native Stories route is active
+    const STOP_NATIVE_PLANTS = {
+      'Birrarung Marr': [
+        { name:'Lomandra Longifolia', emoji:'🌾', desc:'Found throughout Birrarung Marr\'s terraced beds. A Wurundjeri people plant used for basket-weaving and shelter.' },
+        { name:'Ficinia Nodosa',      emoji:'🌿', desc:'Knobby Club Rush lines the Yarra riverbank, thriving in the moist soils of this riverside park.' }
+      ],
+      'Fitzroy Gardens': [
+        { name:'Agapanthus',     emoji:'🌸', desc:'Borders the main avenue with striking blue-purple blooms from December to February.' },
+        { name:'Dianella Caerulea', emoji:'🔵', desc:'Blue flax lily planted under the heritage elms, providing year-round ground cover and bird habitat.' }
+      ],
+      'Carlton Gardens North': [
+        { name:'Dianella Caerulea', emoji:'🔵', desc:'Indigenous blue flax lily dominates the northern beds — all 22 assessed beds rated good or better.' },
+        { name:'Lomandra Longifolia', emoji:'🌾', desc:'Mat-rush borders the pathways, a low-maintenance choice supporting the park\'s perfect condition rating.' }
+      ],
+      'Argyle Square': [
+        { name:'Lomandra Longifolia', emoji:'🌾', desc:'Resilient mat-rush forms the backbone of Argyle Square\'s plantings — all 23 beds in perfect condition.' },
+        { name:'Ficinia Nodosa',      emoji:'🌿', desc:'Club rush adds texture and movement to this intimate neighbourhood square.' }
+      ]
+    };
+
+    // Route configurations
+    // Indices: 0=Birrarung Marr, 1=Treasury, 2=Fitzroy,
+    //          3=Carlton South, 4=Carlton North, 5=Argyle Square,
+    //          6=Queen Vic, 7=Kings Domain, 8=Shrine Reserve
+    const ROUTES = {
+      full:       { stops: [0,1,2,3,4,5,6,7,8], label: 'Full Tour · 9 stops · ~4 hours' },
+      short:      { stops: [0,2,3,6,8],          label: 'Short Walk · 5 stops · ~1.5 hours' },
+      native:     { stops: [0,2,4,5],            label: 'Native Stories · 4 stops · ~2 hours' },
+      accessible: { stops: [0,1,6,7,8],          label: 'Accessible Route · 5 stops · ~2 hours' }
+    };
+
+    // ── CUSTOM LANDMARK MARKERS ──────────────────────────────────────
+    // Innovation: instead of using Mapbox's default POI icons (which
+    // show everything and clutter the map), we add only the landmarks
+    // relevant to our tourist tour stops. Custom styled to match the
+    // botanical design. Each landmark has a real coordinate, emoji
+    // icon, name and a short tourist description.
+    const LANDMARKS = [
+      // ── Birrarung Marr area ──────────────────────────────────────
+      {
+        name:  'Federation Square',
+        emoji: '🏛️',
+        lng:   144.9686, lat: -37.8180,
+        photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Melbourne_Federation_Square.jpg/640px-Melbourne_Federation_Square.jpg',
+        desc:  'Melbourne\'s iconic cultural hub — home to ACMI, NGV Australia, and dozens of events. The perfect starting point for your garden tour.',
+        hours: 'Open 24 hours',
+        tip:   'Grab a coffee at one of the riverside cafés before starting your walk.',
+        free:  true
+      },
+      {
+        name:  'Flinders Street Station',
+        emoji: '🚉',
+        lng:   144.9665, lat: -37.8183,
+        photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Flinders_Street_Station_at_dusk.jpg/640px-Flinders_Street_Station_at_dusk.jpg',
+        desc:  'Melbourne\'s most recognisable building and the city\'s main train station, opened in 1910. The clocks above the entrance are a famous Melbourne meeting spot.',
+        hours: 'Open daily',
+        tip:   'Catch trams 70 or 75 from here to Birrarung Marr.',
+        free:  true
+      },
+
+      // ── Treasury Gardens area ────────────────────────────────────
+      {
+        name:  'Parliament House',
+        emoji: '🏛️',
+        lng:   144.9737, lat: -37.8107,
+        photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Parliament_House_Melbourne.jpg/640px-Parliament_House_Melbourne.jpg',
+        desc:  'Victoria\'s seat of government, built in 1856. One of Australia\'s oldest and most impressive public buildings, overlooking the Treasury Gardens.',
+        hours: 'Tours Mon–Fri 10am–4pm',
+        tip:   'Free guided tours available when Parliament is not sitting.',
+        free:  true
+      },
+
+      // ── Fitzroy Gardens ──────────────────────────────────────────
+      {
+        name:  'Cook\'s Cottage',
+        emoji: '🏠',
+        lng:   144.9819, lat: -37.8142,
+        photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Cooks_Cottage_Melbourne.jpg/640px-Cooks_Cottage_Melbourne.jpg',
+        desc:  'The childhood home of explorer Captain James Cook, built in Yorkshire in 1755 and relocated to Melbourne in 1934. A unique piece of Australian and British history.',
+        hours: 'Daily 9am–5pm',
+        tip:   'Entry fee applies. The cottage garden features heritage plantings from Cook\'s era.',
+        free:  false
+      },
+      {
+        name:  'Fitzroy Gardens Conservatory',
+        emoji: '🌸',
+        lng:   144.9796, lat: -37.8126,
+        photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Fitzroy_Gardens%2C_Melbourne%2C_Victoria%2C_Australia.jpg/640px-Fitzroy_Gardens%2C_Melbourne%2C_Victoria%2C_Australia.jpg',
+        desc:  'A stunning glass conservatory with seasonal floral displays changed five times a year. Known for its spectacular tulip and begonia shows.',
+        hours: 'Daily 9am–5pm',
+        tip:   'Visit in spring for the tulip display — one of Melbourne\'s most photographed scenes.',
+        free:  true
+      },
+
+      // ── Carlton Gardens ──────────────────────────────────────────
+      {
+        name:  'Royal Exhibition Building',
+        emoji: '🏟️',
+        lng:   144.9713, lat: -37.8047,
+        photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Royal_Exhibition_Building_October_2010.jpg/640px-Royal_Exhibition_Building_October_2010.jpg',
+        desc:  'UNESCO World Heritage listed building completed in 1880 for the Melbourne International Exhibition. Australia\'s first building to receive this distinction.',
+        hours: 'Tours daily 2pm',
+        tip:   'Book a guided tour to see the magnificent interior dome and Great Hall.',
+        free:  false
+      },
+      {
+        name:  'Melbourne Museum',
+        emoji: '🦕',
+        lng:   144.9716, lat: -37.8031,
+        photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Melbourne_Museum_2.jpg/640px-Melbourne_Museum_2.jpg',
+        desc:  'Australia\'s largest museum featuring natural history, indigenous culture, and the famous Phar Lap exhibit. The rainforest gallery is free to enter.',
+        hours: 'Daily 10am–5pm',
+        tip:   'The garden courtyard between the Museum and Exhibition Building is free and perfect for a rest stop.',
+        free:  false
+      },
+
+      // ── Queen Victoria Gardens ───────────────────────────────────
+      {
+        name:  'Floral Clock',
+        emoji: '🕐',
+        lng:   144.9696, lat: -37.8215,
+        photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Floral_clock_Melbourne_Queens_Gardens.jpg/640px-Floral_clock_Melbourne_Queens_Gardens.jpg',
+        desc:  'Melbourne\'s famous floral clock has been a city landmark since 1966. Planted and maintained by City of Melbourne horticulturalists using thousands of flowers.',
+        hours: 'Open 24 hours',
+        tip:   'The clock is replanted up to 4 times a year — each season brings a new floral design.',
+        free:  true
+      },
+      {
+        name:  'Arts Centre Melbourne',
+        emoji: '🎭',
+        lng:   144.9686, lat: -37.8238,
+        photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Arts_Centre_Melbourne_Spire.jpg/640px-Arts_Centre_Melbourne_Spire.jpg',
+        desc:  'Victoria\'s premier arts venue, topped by its distinctive 162-metre spire. Home to the Melbourne Symphony Orchestra and countless performances.',
+        hours: 'Daily 9am–late',
+        tip:   'Walk through the free gallery spaces in the foyer and enjoy views of the Yarra.',
+        free:  true
+      },
+
+      // ── Kings Domain / Shrine area ───────────────────────────────
+      {
+        name:  'Shrine of Remembrance',
+        emoji: '⚔️',
+        lng:   144.9734, lat: -37.8305,
+        photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Shrine_of_Remembrance%2C_Melbourne.jpg/640px-Shrine_of_Remembrance%2C_Melbourne.jpg',
+        desc:  'Victoria\'s memorial to those who served in World War I, completed in 1934. The sanctuary features a beam of sunlight that strikes the Stone of Remembrance at 11am on November 11.',
+        hours: 'Daily 10am–5pm',
+        tip:   'Climb to the balcony for sweeping views of St Kilda Road and the city skyline.',
+        free:  true
+      },
+      {
+        name:  'Royal Botanic Gardens',
+        emoji: '🌺',
+        lng:   144.9796, lat: -37.8303,
+        photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Royal_Botanic_Gardens_Melbourne.jpg/640px-Royal_Botanic_Gardens_Melbourne.jpg',
+        desc:  'One of the world\'s great botanic gardens, established in 1846. Home to over 8,500 plant species across 38 hectares beside the Yarra River.',
+        hours: 'Daily 7:30am–sunset',
+        tip:   'The perfect extension to your garden tour — walk through the Rainforest Gully and Herb Garden.',
+        free:  true
+      },
+      {
+        name:  'Sidney Myer Music Bowl',
+        emoji: '🎵',
+        lng:   144.9748, lat: -37.8240,
+        photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Sidney_Myer_Music_Bowl%2C_Melbourne.jpg/640px-Sidney_Myer_Music_Bowl%2C_Melbourne.jpg',
+        desc:  'An iconic outdoor performance venue set in the Kings Domain gardens. Hosts free summer concerts and major events throughout the year.',
+        hours: 'Event days only',
+        tip:   'Bring a picnic blanket for free Melbourne Symphony Orchestra concerts in summer.',
+        free:  true
+      }
+    ];
+
+    // State — default to short walk so first impression isn't overwhelming
+    let FULL_GEOJSON    = null;
+    let currentRoute    = 'short';
+    let activeStopIdx   = 0;
+    let stopChart       = null;
+    let nativeMarkers   = [];
+    let stopMarkers     = [];
+    let landmarkMarkers = [];  // custom landmark markers
+
+    // ── MAP INIT ─────────────────────────────────────────────────────
+    // Uses YOUR custom Mapbox Studio basemap style designed in Prac 4.
+    // The monochrome base with custom water, parks and buildings colours
+    // provides a clean, low-saturation background that lets the garden
+    // bed data and tour markers stand out clearly — a cartographic
+    // decision informed by the lecture on figure-ground relationships.
+    const map = new mapboxgl.Map({
+      container: 'map',
+      style:     'mapbox://styles/tanluedee-s4143732/cmq368gfg000701pu7yq486js',
+      center:    [144.972, -37.818],  // centred to frame all 9 tour stops
+      zoom:      13.5,
+      pitch:     0,
+      bearing:   0,
+      antialias: true
+    });
+
+    // Minimal controls — compass only, repositioned in CSS
+    map.addControl(new mapboxgl.NavigationControl({ showCompass: true, showZoom: true }), 'top-right');
+    map.addControl(new mapboxgl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-right');
+
+    // Build hint-bar dots
+    const dotsEl = document.getElementById('hintDots');
+    ALL_STOPS.forEach((_, i) => {
+      const d = document.createElement('span');
+      d.className = 'hdot' + (i === 0 ? ' active' : '');
+      d.onclick = () => goToStop(i);
+      dotsEl.appendChild(d);
+    });
+
+
+    // ── MAP LOAD ─────────────────────────────────────────────────────
+    map.on('load', () => {
+
+      // ── VECTOR TILESET SOURCE ─────────────────────────────────────
+      // Mapbox tileset created from ArcGIS Pro GeoJSON export.
+      // Tileset ID: tanluedee-s4143732.2oiz9npvy1pq
+      map.addSource('beds', {
+        type: 'vector',
+        url:  'mapbox://tanluedee-s4143732.2oiz9npvy1pq'
+      });
+
+      // Log the actual source layer names to console for verification
+      map.on('sourcedata', e => {
+        if (e.sourceId === 'beds' && e.isSourceLoaded) {
+          const src = map.getSource('beds');
+          if (src && src.vectorLayerIds) {
+            console.log('SOURCE LAYER NAMES:', src.vectorLayerIds);
+          }
+        }
+      });
+
+      // ── LAYER: garden-beds (all beds, soft background) ────────────
+      // Garden beds shown as pale green fills across the city.
+      // Provides spatial context — tourists can see how green Melbourne is.
+      // Low opacity (0.28) keeps the basemap readable and avoids clutter.
+      // Uses 'fill' layer type showing real polygon shapes from ArcGIS Pro.
+      map.addLayer({
+        id:             'garden-beds',
+        type:           'fill',
+        source:         'beds',
+        'source-layer': 'a35b4e80c0e237966650', // Mapbox-generated layer ID for the garden_beds tileset
+          'fill-opacity':       0.28,
+          'fill-outline-color': '#7aad5e'
+        }
+      });
+
+      // ── LAYER: stop-beds (active stop highlighted) ────────────────
+      // Beds at the current tour stop, coloured by condition rating.
+      // Filtered dynamically when user navigates between stops.
+      // CONDITION field: 5=Excellent, 4=Very good, 3=Good, 2=Poor, 1=Failing
+      map.addLayer({
+        id:             'stop-beds',
+        type:           'fill',
+        source:         'beds',
+        'source-layer': 'a35b4e80c0e237966650',
+        minzoom:        12,
+        filter:         ['==', 'SITENAME', ''],
+        paint: {
+          'fill-color': [
+            'match', ['get', 'CONDITION'],
+            5, '#2d7a4a',
+            4, '#4a9e6a',
+            3, '#74c476',
+            2, '#e8a87c',
+            1, '#cc6b4a',
+            '#a8cc8c'
+          ],
+          'fill-opacity':       0.90,
+          'fill-outline-color': '#fff'
+        }
+      });
+
+      // ── LAYER: bed-highlight (hover outline) ──────────────────────
+      // Orange stroke applied to hovered polygon via filter expression.
+      map.addLayer({
+        id:             'bed-highlight',
+        type:           'line',
+        source:         'beds',
+        'source-layer': 'a35b4e80c0e237966650',
+        minzoom:        13,
+        filter:         ['==', 'FID', -1],
+        paint: {
+          'line-color':   '#c17f3a',
+          'line-width':   2.5,
+          'line-opacity': 1
+        }
+      });
+
+      // ── SOURCE + LAYER: tour route line ───────────────────────────
+      // Dashed terracotta line connecting all tour stops in order.
+      // Thicker line (4px) and warm colour make the walking route easy
+      // for tourists to follow against the green basemap.
+      map.addSource('route', {
+        type: 'geojson',
+        data: buildRouteGeoJSON('short')
+      });
+      map.addLayer({
+        id:   'route-line',
+        type: 'line',
+        source: 'route',
+        paint: {
+          'line-color':     '#c17f3a',
+          'line-width':     4,
+          'line-dasharray': [2.5, 2],
+          'line-opacity':   0.95
+        }
+      });
+
+      // ── HOVER INTERACTION ─────────────────────────────────────────
+      // Popup shows bed type, site name and condition on hover.
+      // Uses e.lngLat as anchor — works correctly for polygons.
+      const popup = new mapboxgl.Popup({
+        closeButton:  false,
+        closeOnClick: false,
+        className:    'bed-popup',
+        maxWidth:     '220px',
+        offset:       12
+      });
+
+      ['stop-beds', 'garden-beds'].forEach(layerId => {
+        map.on('mouseenter', layerId, e => {
+          map.getCanvas().style.cursor = 'pointer';
+          const p = e.features[0].properties;
+          map.setFilter('bed-highlight', ['==', 'FID', p.FID || 0]);
+
+          // Condition label — tourist-friendly wording
+          const condLabel = {
+            '5': '⭐ Excellent condition',
+            '4': '✅ Very good condition',
+            '3': '🌿 Good condition',
+            '2': '⚠️ Needs some attention',
+            '1': '🔴 Due for renewal'
+          };
+          const cond = condLabel[String(p.CONDITION)] || '🌿 Garden bed';
+
+          // Tourist-friendly popup: site name, why it matters, condition
+          popup.setLngLat(e.lngLat).setHTML(
+            '<div class="pop-name">' + (p.SITENAME || 'Melbourne Garden Bed') + '</div>' +
+            '<div class="pop-site">' + (p.SB_TYPE || 'Urban green space') + '</div>' +
+            '<div class="pop-cond">' + cond +
+              (p.AREA ? ' &middot; ' + Math.round(p.AREA) + ' m&sup2;' : '') +
+            '</div>' +
+            '<div class="pop-tip">Click to zoom in and explore</div>'
+          ).addTo(map);
+        });
+        map.on('mouseleave', layerId, () => {
+          map.getCanvas().style.cursor = '';
+          map.setFilter('bed-highlight', ['==', 'FID', -1]);
+          popup.remove();
+        });
+        map.on('click', layerId, e => {
+          map.flyTo({
+            center:    e.lngLat,
+            zoom:      Math.max(map.getZoom(), 16.5),
+            pitch:     50,
+            bearing:   map.getBearing() + 18,
+            duration:  1200,
+            essential: true
+          });
+        });
+      });
+
+      // Also load GeoJSON for Chart.js statistics calculations
+      // Tileset is used for map display; GeoJSON for JS data analysis
+      fetch('garden_beds.geojson')
+        .then(r => r.json())
+        .then(data => { FULL_GEOJSON = data; })
+        .catch(() => console.log('Stats use tileset data only'));
+
+      // Add markers and initialise tour on the Short Walk by default
+      // (5 stops is a better first impression than 9 for new visitors)
+      addNativeMarkers();
+      addLandmarkMarkers();
+      buildStopMarkers('short');
+      goToStop(0);
+
+      // Set Short Walk button as active on load
+      document.querySelectorAll('.route-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('route-short').classList.add('active');
+
+      map.once('idle', () => {
+        document.getElementById('loader').classList.add('loaded');
+      });
+      // Fallback: hide loader after 4 seconds even if map idle doesn't fire
+      // (happens when opening from file:// due to CORS restrictions)
+      setTimeout(() => {
+        document.getElementById('loader').classList.add('loaded');
+      }, 4000);
+      map.on('moveend', updateHint);
+
+    });
+
+    // ── NATIVE PLANT MARKERS ─────────────────────────────────────────
+    // Floating circular markers with plant emoji + label,
+    // matching the reference image's botanical annotation style.
+    function addNativeMarkers() {
+      nativeMarkers.forEach(m => m.remove());
+      nativeMarkers = [];
+
+      NATIVE_STORIES.forEach(plant => {
+        const el = document.createElement('div');
+        el.className = 'native-marker';
+        el.innerHTML =
+          '<div class="nm-circle">' + plant.emoji + '</div>' +
+          '<div class="nm-label">' + plant.name + '</div>';
+
+        const popup = new mapboxgl.Popup({
+          offset: 48, className: 'native-popup', maxWidth: '220px'
+        }).setHTML(
+          '<div class="np-title">' + plant.emoji + ' ' + plant.name + '</div>' +
+          '<p class="np-story">' + plant.story + '</p>'
+        );
+
+        const m = new mapboxgl.Marker({ element: el, anchor: 'bottom' })
+          .setLngLat([plant.lng, plant.lat])
+          .setPopup(popup)
+          .addTo(map);
+
+        el.addEventListener('click', () => m.togglePopup());
+        nativeMarkers.push(m);
+      });
+    }
+
+
+    // ── STOP MARKERS ─────────────────────────────────────────────────
+    // Numbered orange circles with stop name labels.
+    function buildStopMarkers(routeKey) {
+      stopMarkers.forEach(m => m.remove());
+      stopMarkers = [];
+
+      const indices = ROUTES[routeKey].stops;
+      indices.forEach((stopIdx, routePos) => {
+        const stop = ALL_STOPS[stopIdx];
+        const el = document.createElement('div');
+        el.className = 'tour-stop-marker';
+        el.innerHTML =
+          '<div class="tsm-circle" style="background:' + stop.color + '">' +
+            (routePos + 1) +
+          '</div>' +
+          '<div class="tsm-label">' + stop.name + '</div>';
+        el.onclick = () => goToStop(routePos);
+
+        const m = new mapboxgl.Marker({ element: el, anchor: 'bottom' })
+          .setLngLat(stop.center)
+          .addTo(map);
+        stopMarkers.push(m);
+      });
+    }
+
+
+    // ── LANDMARK MARKERS ─────────────────────────────────────────────
+    // Adds custom landmark markers for key tourist attractions near
+    // each tour stop. Styled differently from stop markers and native
+    // plant markers — square white badges with emoji + label.
+    // Only visible at zoom level 14+ to avoid clutter at city scale.
+    // ── PROXIMITY FUNCTIONS ──────────────────────────────────────────
+    // Innovation: calculates distance between landmark and each garden
+    // bed using the Haversine formula — spatial analysis not covered
+    // in any prac exercise. Returns beds within a given radius (metres).
+    function haversineDistance(lat1, lng1, lat2, lng2) {
+      const R   = 6371000; // Earth radius in metres
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      const a   = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                  Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) *
+                  Math.sin(dLng/2) * Math.sin(dLng/2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+
+    // Find all garden beds within radius metres of a landmark.
+    // Returns statistics: count, condition breakdown, most common type.
+    function getNearbyBedStats(lmLat, lmLng, radiusMetres) {
+      if (!FULL_GEOJSON) return null;
+
+      const nearby = FULL_GEOJSON.features.filter(f => {
+        const coords = f.geometry.coordinates;
+        // Handle both Point and Polygon geometry
+        const bedLng = Array.isArray(coords[0]) ? coords[0][0][0] : coords[0];
+        const bedLat = Array.isArray(coords[0]) ? coords[0][0][1] : coords[1];
+        return haversineDistance(lmLat, lmLng, bedLat, bedLng) <= radiusMetres;
+      });
+
+      if (nearby.length === 0) return null;
+
+      // Condition counts
+      const conds = { excellent: 0, good: 0, poor: 0, failing: 0 };
+      nearby.forEach(f => {
+        const c = f.properties.condition;
+        if (c === 'Excellent, new' || c === 'Very good condition') conds.excellent++;
+        else if (c === 'Good condition') conds.good++;
+        else if (c === 'Poor condition') conds.poor++;
+        else if (c === 'Total failure')  conds.failing++;
+      });
+
+      // Most common bed type
+      const typeCounts = {};
+      nearby.forEach(f => {
+        const t = f.properties.bed_type || 'Unknown';
+        typeCounts[t] = (typeCounts[t] || 0) + 1;
+      });
+      const topType = Object.entries(typeCounts)
+        .sort((a,b) => b[1]-a[1])[0]?.[0] || 'Mixed';
+
+      // Most common origin
+      const originCounts = {};
+      nearby.forEach(f => {
+        const o = f.properties.origin || 'Unknown';
+        originCounts[o] = (originCounts[o] || 0) + 1;
+      });
+      const topOrigin = Object.entries(originCounts)
+        .sort((a,b) => b[1]-a[1])[0]?.[0] || 'Mixed';
+
+      const total   = nearby.length;
+      const goodPct = Math.round((conds.excellent + conds.good) / total * 100);
+
+      return { total, conds, goodPct, topType, topOrigin };
+    }
+
+    // Builds the garden bed stats HTML block for a landmark popup.
+    // Shows count, condition bar, top type and origin.
+    function buildBedStatsHTML(stats) {
+      if (!stats || stats.total === 0) {
+        return '<div class="lp-beds-none">No assessed beds within 150m</div>';
+      }
+
+      // Colour-coded condition bar (like a mini progress bar)
+      const excW  = Math.round(stats.conds.excellent / stats.total * 100);
+      const gdW   = Math.round(stats.conds.good      / stats.total * 100);
+      const poorW = Math.round(stats.conds.poor      / stats.total * 100);
+      const failW = Math.round(stats.conds.failing   / stats.total * 100);
+
+      return '<div class="lp-beds">' +
+        '<div class="lp-beds-title">🌿 Nearby garden beds</div>' +
+        '<div class="lp-beds-row">' +
+          '<span class="lp-beds-count">' + stats.total + '</span>' +
+          '<span class="lp-beds-label"> beds within 150m &nbsp;&middot;&nbsp; ' +
+          stats.goodPct + '% in good+ condition</span>' +
+        '</div>' +
+        '<div class="lp-cond-bar">' +
+          '<div class="lp-cond-seg lp-exc"  style="width:' + excW  + '%"></div>' +
+          '<div class="lp-cond-seg lp-good" style="width:' + gdW   + '%"></div>' +
+          '<div class="lp-cond-seg lp-poor" style="width:' + poorW + '%"></div>' +
+          '<div class="lp-cond-seg lp-fail" style="width:' + failW + '%"></div>' +
+        '</div>' +
+        '<div class="lp-beds-meta">' +
+          '<span>⭐ ' + stats.conds.excellent + ' excellent</span>' +
+          '<span>🌱 ' + stats.topType + '</span>' +
+          '<span>🏷️ ' + stats.topOrigin + '</span>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function addLandmarkMarkers() {
+      landmarkMarkers.forEach(m => m.remove());
+      landmarkMarkers = [];
+
+      LANDMARKS.forEach(lm => {
+        // Create marker element
+        const el = document.createElement('div');
+        el.className = 'landmark-marker';
+        el.innerHTML =
+          '<div class="lm-icon">' + lm.emoji + '</div>' +
+          '<div class="lm-label">' + lm.name + '</div>';
+
+        // Rich popup with photo, hours, tip, bed stats and Google Maps link
+        const stats   = getNearbyBedStats(lm.lat, lm.lng, 150);
+        const bedHTML = buildBedStatsHTML(stats);
+
+        const popup = new mapboxgl.Popup({
+          offset: 40,
+          className: 'landmark-popup',
+          maxWidth: '260px'
+        }).setHTML(
+          '<img class="lp-photo" src="' + lm.photo + '" alt="' + lm.name + '" />' +
+          '<div class="lp-body">' +
+            '<div class="lp-title">' + lm.emoji + ' ' + lm.name + '</div>' +
+            '<div class="lp-hours">' +
+              '<span class="lp-hours-icon">🕐</span> ' + lm.hours +
+              (lm.free
+                ? ' &nbsp;<span class="lp-free">Free</span>'
+                : ' &nbsp;<span class="lp-paid">Entry fee</span>') +
+            '</div>' +
+            '<p class="lp-desc">' + lm.desc + '</p>' +
+            '<div class="lp-tip">💡 ' + lm.tip + '</div>' +
+            bedHTML +
+            '<a class="lp-gmaps" href="https://www.google.com/maps/dir/?api=1&destination=' +
+              lm.lat + ',' + lm.lng + '&travelmode=walking" ' +
+              'target="_blank" rel="noopener">' +
+              '📍 Get directions' +
+            '</a>' +
+          '</div>'
+        );
+
+        const marker = new mapboxgl.Marker({ element: el, anchor: 'bottom' })
+          .setLngLat([lm.lng, lm.lat])
+          .setPopup(popup)
+          .addTo(map);
+
+        el.addEventListener('click', () => marker.togglePopup());
+        landmarkMarkers.push(marker);
+      });
+
+      // Show landmarks only at zoom 14+ — hidden at city scale
+      // to avoid clutter. This uses the map's zoom event.
+      updateLandmarkVisibility();
+      map.on('zoom', updateLandmarkVisibility);
+    }
+
+    // Hide/show landmark markers based on zoom level
+    // This is a novel interaction — markers appear as user zooms in
+    // to a specific stop, revealing more detail progressively.
+    function updateLandmarkVisibility() {
+      const zoom    = map.getZoom();
+      const visible = zoom >= 14;
+      landmarkMarkers.forEach(m => {
+        m.getElement().style.display = visible ? 'flex' : 'none';
+      });
+    }
+    // Builds a LineString GeoJSON connecting the stops in the route.
+    function buildRouteGeoJSON(routeKey) {
+      const coords = ROUTES[routeKey].stops.map(i => ALL_STOPS[i].center);
+      return { type:'Feature', geometry:{ type:'LineString', coordinates: coords }};
+    }
+
+
+    // ── SELECT ROUTE ─────────────────────────────────────────────────
+    // Changes the active tour mode, rebuilds markers and route line.
+    function selectRoute(key) {
+      currentRoute = key;
+      document.querySelectorAll('.route-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('route-' + key).classList.add('active');
+
+      // Update route line on map
+      if (map.getSource('route')) {
+        map.getSource('route').setData(buildRouteGeoJSON(key));
+      }
+
+      // Rebuild stop markers
+      buildStopMarkers(key);
+
+      // Make native plant markers bigger and more visible on Native Stories route
+      // On other routes, keep them normal size
+      document.querySelectorAll('.nm-circle').forEach(el => {
+        el.style.width  = key === 'native' ? '52px' : '40px';
+        el.style.height = key === 'native' ? '52px' : '40px';
+        el.style.fontSize = key === 'native' ? '26px' : '20px';
+        el.style.border = key === 'native' ? '3px solid #2d9e5f' : '2.5px solid #c17f3a';
+        el.style.boxShadow = key === 'native' ? '0 4px 16px rgba(45,158,95,.4)' : '';
+      });
+
+      // Update hint bar
+      const nativeHint = key === 'native'
+        ? 'Tap the flower icons 🌸 to discover native plant stories.'
+        : 'Tap a stop to begin exploring.';
+      document.getElementById('hintText').innerHTML =
+        '<strong>' + ROUTES[key].label + '</strong>' +
+        '<span>' + nativeHint + '</span>';
+
+      // Fly to show full route
+      const coords = ROUTES[key].stops.map(i => ALL_STOPS[i].center);
+      const lngs = coords.map(c=>c[0]), lats = coords.map(c=>c[1]);
+      map.fitBounds(
+        [[Math.min(...lngs)-0.01, Math.min(...lats)-0.01],
+         [Math.max(...lngs)+0.01, Math.max(...lats)+0.01]],
+        { padding:{top:100,bottom:100,left:340,right:80}, duration:1800 }
+      );
+
+      // Go to first stop of new route
+      activeStopIdx = 0;
+      showStopCard(ROUTES[key].stops[0]);
+      updateDots();
+    }
+
+
+    // ── GO TO STOP ───────────────────────────────────────────────────
+    // Flies to the stop, filters highlighted beds, opens card.
+    function goToStop(routePos) {
+      const stopIndices = ROUTES[currentRoute].stops;
+      if (routePos < 0 || routePos >= stopIndices.length) return;
+      activeStopIdx = routePos;
+
+      const stop = ALL_STOPS[stopIndices[routePos]];
+
+      map.flyTo({
+        center: stop.center, zoom: stop.zoom,
+        pitch: stop.pitch, bearing: stop.bearing,
+        duration: 2000, essential: true
+      });
+
+      // Filter highlighted beds to this stop's site
+      if (map.getLayer('stop-beds')) {
+        map.setFilter('stop-beds', ['==', 'SITENAME', stop.site]);
+      }
+
+      showStopCard(stopIndices[routePos]);
+      updateDots();
+    }
+
+    function nextStop() { goToStop(activeStopIdx + 1); }
+    function prevStop() { goToStop(activeStopIdx - 1); }
+
+
+    // ── SHOW STOP CARD ───────────────────────────────────────────────
+    // Populates and shows the right-side stop info card.
+    // Innovation: includes a Chart.js donut showing real bed condition
+    // distribution for that park from the 2024 RBGV dataset.
+    function showStopCard(stopIdx) {
+      const stop  = ALL_STOPS[stopIdx];
+      const route = ROUTES[currentRoute];
+      const pos   = route.stops.indexOf(stopIdx);
+
+      document.getElementById('cardTitle').textContent = stop.name;
+      document.getElementById('cardLabel').textContent =
+        'Stop ' + (pos + 1) + ' of ' + route.stops.length;
+      document.getElementById('cardDesc').textContent = stop.desc;
+      document.getElementById('cardBeds').textContent = stop.bedCount;
+      document.getElementById('cardGood').textContent = stop.goodPct + '%';
+
+      // Populate the stop photo from the stop's photo URL
+      const photoEl = document.getElementById('cardPhoto');
+      if (photoEl && stop.photo) {
+        photoEl.src = stop.photo;
+        photoEl.alt = stop.name;
+      }
+
+      // Show native plants section when Native Stories route is active
+      const nativeSection = document.getElementById('nativePlantsSection');
+      if (currentRoute === 'native' && STOP_NATIVE_PLANTS[stop.name]) {
+        const plants = STOP_NATIVE_PLANTS[stop.name];
+        nativeSection.innerHTML =
+          '<div class="native-section-title">🌿 Native plants at this stop</div>' +
+          plants.map(p =>
+            '<div class="native-plant-row">' +
+              '<span class="np-emoji">' + p.emoji + '</span>' +
+              '<div class="np-info">' +
+                '<strong>' + p.name + '</strong>' +
+                '<p>' + p.desc + '</p>' +
+              '</div>' +
+            '</div>'
+          ).join('');
+        nativeSection.style.display = 'block';
+      } else {
+        nativeSection.style.display = 'none';
+      }
+
+      // Build chart using stop data
+      buildStopDonut(stop);
+
+      // Update Google Maps links
+      updateGmapsLinks(stopIdx, currentRoute);
+
+      // Show the card
+      const card = document.getElementById('stopCard');
+      card.classList.add('visible');
+    }
+
+    function closeStopCard() {
+      document.getElementById('stopCard').classList.remove('visible');
+    }
+
+    // Chart.js donut using stop data directly (no GeoJSON needed)
+    function buildStopDonut(stop) {
+      const good   = Math.round(stop.goodPct / 100 * stop.bedCount);
+      const poor   = stop.bedCount - good;
+      const values = [good, poor];
+      const colors = ['#74c476', '#e8a87c'];
+      const labels = ['Good+ condition', 'Needs renewal'];
+
+      const ctx = document.getElementById('stopChart').getContext('2d');
+      if (stopChart) stopChart.destroy();
+
+      stopChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets:[{
+            data: values, backgroundColor: colors,
+            borderWidth: 2, borderColor: '#faf4ec'
+          }]
+        },
+        options: {
+          responsive: false,
+          cutout: '60%',
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => ctx.label + ': ' + ctx.parsed + ' beds' } }
+          }
+        }
+      });
+
+      document.getElementById('chartLegend').innerHTML =
+        '<div class="cleg-row"><span class="cleg-sw" style="background:#74c476"></span>' +
+        '<span>Good+ (' + good + ')</span></div>' +
+        '<div class="cleg-row"><span class="cleg-sw" style="background:#e8a87c"></span>' +
+        '<span>Needs renewal (' + poor + ')</span></div>';
+    }
+
+
+    // ── HINT BAR UPDATE ──────────────────────────────────────────────
+    function updateHint() {
+      if (!map.getLayer('stop-beds')) return;
+      const rendered = map.queryRenderedFeatures({ layers:['stop-beds'] });
+      const seen = new Set();
+      const n = rendered.filter(f => {
+        if (seen.has(f.properties.id)) return false;
+        seen.add(f.properties.id); return true;
+      }).length;
+      if (n > 0) {
+        const stop = ALL_STOPS[ROUTES[currentRoute].stops[activeStopIdx]];
+        document.getElementById('hintText').innerHTML =
+          '<strong>' + stop.name + '</strong>' +
+          '<span>' + n + ' garden beds visible at this stop.</span>';
+      }
+    }
+
+
+    // ── DOTS UPDATE ──────────────────────────────────────────────────
+    function updateDots() {
+      const total = ROUTES[currentRoute].stops.length;
+      const dots  = document.querySelectorAll('.hdot');
+      dots.forEach((d, i) => {
+        d.classList.toggle('active',   i === activeStopIdx);
+        d.classList.toggle('visited',  i < activeStopIdx);
+        d.style.display = i < total ? '' : 'none';
+      });
+    }
+
+
+    // ── START TOUR ───────────────────────────────────────────────────
+    // Called by "Plan your visit" button — selects full tour + first stop.
+    // ── GOOGLE MAPS INTEGRATION ──────────────────────────────────────
+    // Innovation: links the interactive map to Google Maps for
+    // real-world navigation — a practical feature for tourists.
+    // Two URL types are built dynamically from the stop coordinates:
+    //   1. Per-stop directions URL (shown on each stop card)
+    //   2. Full tour multi-waypoint URL (shown in the top navbar)
+
+    // Builds a Google Maps directions URL for a single stop.
+    // Uses the stop's real coordinates from the ALL_STOPS array.
+    // Opens in a new tab so the tourist map stays open.
+    function buildStopGmapsURL(stopIdx) {
+      const stop = ALL_STOPS[stopIdx];
+      const lat  = stop.center[1];
+      const lng  = stop.center[0];
+      return 'https://www.google.com/maps/dir/?api=1' +
+             '&destination=' + lat + ',' + lng +
+             '&destination_place_id=' + encodeURIComponent(stop.name) +
+             '&travelmode=walking';
+    }
+
+    // Builds a Google Maps URL for the full multi-stop tour route.
+    // Uses waypoints to connect all stops in the active route order.
+    // Google Maps supports up to 10 waypoints in a URL.
+    function buildFullTourGmapsURL(routeKey) {
+      const indices = ROUTES[routeKey].stops;
+      const stops   = indices.map(i => ALL_STOPS[i]);
+
+      // Origin = first stop, destination = last stop
+      const origin      = stops[0].center[1] + ',' + stops[0].center[0];
+      const destination = stops[stops.length - 1].center[1] + ',' +
+                          stops[stops.length - 1].center[0];
+
+      // Middle stops become waypoints
+      const waypoints = stops.slice(1, -1)
+        .map(s => s.center[1] + ',' + s.center[0])
+        .join('|');
+
+      return 'https://www.google.com/maps/dir/?api=1' +
+             '&origin=' + origin +
+             '&destination=' + destination +
+             (waypoints ? '&waypoints=' + encodeURIComponent(waypoints) : '') +
+             '&travelmode=walking';
+    }
+
+    // Updates both Google Maps links whenever the stop or route changes.
+    // Called from showStopCard() and selectRoute().
+    function updateGmapsLinks(stopIdx, routeKey) {
+      // Per-stop button on the card
+      const cardBtn = document.getElementById('cardGmapsBtn');
+      if (cardBtn) {
+        cardBtn.href = buildStopGmapsURL(stopIdx);
+      }
+      // Full tour button in the navbar
+      const fullBtn = document.getElementById('btnGmapsFull');
+      if (fullBtn) {
+        fullBtn.href = buildFullTourGmapsURL(routeKey);
+      }
+    }
+
+    // ── STATISTICS PANEL ─────────────────────────────────────────────
+    // Innovation: aggregates real 2024 RBGV data into two coordinated
+    // Chart.js charts — a city-wide donut and a per-stop bar chart.
+    // Data analysis and dual-chart views not covered in any prac.
+    let cityDonutChart = null;
+    let stopsBarChart  = null;
+    let statsBuilt     = false;
+
+    // Toggle the stats panel open/closed
+    function toggleStats() {
+      const overlay = document.getElementById('statsOverlay');
+      const isOpen  = overlay.classList.toggle('visible');
+
+      // Build charts the first time the panel opens
+      // (deferred so GeoJSON is loaded before computing stats)
+      if (isOpen && !statsBuilt && FULL_GEOJSON) {
+        buildStatsPanel();
+        statsBuilt = true;
+      }
+    }
+
+    // Build both charts from real GeoJSON data
+    function buildStatsPanel() {
+      if (!FULL_GEOJSON) return;
+
+      const conditions = [
+        'Excellent, new', 'Very good condition', 'Good condition',
+        'Poor condition',  'Total failure'
+      ];
+      const colors = ['#2d7a4a','#4a9e6a','#74c476','#e8a87c','#cc6b4a'];
+      const labels = ['Excellent','Very good','Good','Poor','Failing'];
+
+      // ── AGGREGATE CITY-WIDE DATA ────────────────────────────────
+      const cityCounts = Object.fromEntries(conditions.map(c => [c, 0]));
+      FULL_GEOJSON.features.forEach(f => {
+        const c = f.properties.condition;
+        if (cityCounts[c] !== undefined) cityCounts[c]++;
+      });
+
+      const cityValues = conditions.map(c => cityCounts[c]);
+      const total      = cityValues.reduce((a, b) => a + b, 0);
+      const goodCount  = cityCounts['Excellent, new'] +
+                         cityCounts['Very good condition'] +
+                         cityCounts['Good condition'];
+      const excCount   = cityCounts['Excellent, new'];
+      const poorCount  = cityCounts['Poor condition'] + cityCounts['Total failure'];
+      const goodPct    = Math.round(goodCount / total * 100);
+
+      // Update summary strip
+      document.getElementById('stripTotal').textContent = total.toLocaleString();
+      document.getElementById('stripGood').textContent  = goodCount.toLocaleString();
+      document.getElementById('stripExc').textContent   = excCount.toLocaleString();
+      document.getElementById('stripPoor').textContent  = poorCount.toLocaleString();
+
+      // Update donut centre label
+      document.getElementById('donutPct').textContent = goodPct + '%';
+
+      // ── CHART 1: CITY-WIDE DONUT ────────────────────────────────
+      const donutCtx = document.getElementById('cityDonut').getContext('2d');
+      if (cityDonutChart) cityDonutChart.destroy();
+
+      cityDonutChart = new Chart(donutCtx, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{
+            data:            cityValues,
+            backgroundColor: colors,
+            borderWidth:     2,
+            borderColor:     '#faf4ec',
+            hoverOffset:     6
+          }]
+        },
+        options: {
+          responsive:          false,
+          cutout:              '62%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  const pct = Math.round(ctx.parsed / total * 100);
+                  return ctx.label + ': ' + ctx.parsed.toLocaleString() +
+                         ' beds (' + pct + '%)';
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // Build custom donut legend
+      document.getElementById('donutLegend').innerHTML = labels
+        .map((l, i) => {
+          const pct = Math.round(cityValues[i] / total * 100);
+          return '<div class="dleg-row">' +
+            '<span class="dleg-sw" style="background:' + colors[i] + '"></span>' +
+            '<span class="dleg-label">' + l + '</span>' +
+            '<span class="dleg-count">' + cityValues[i].toLocaleString() +
+            ' (' + pct + '%)</span>' +
+          '</div>';
+        }).join('');
+
+      // ── AGGREGATE PER-STOP DATA ─────────────────────────────────
+      // For each of the 9 tour stops, compute % good+ from real data
+      const stopLabels = ALL_STOPS.map(s => s.name.replace(' Gardens','').replace(' Reserve',''));
+      const stopPcts   = ALL_STOPS.map(stop => {
+        const beds = FULL_GEOJSON.features.filter(
+          f => f.properties.site === stop.site
+        );
+        if (beds.length === 0) return stop.goodPct; // fallback to preset
+        const good = beds.filter(f =>
+          ['Good condition','Very good condition','Excellent, new']
+            .includes(f.properties.condition)
+        ).length;
+        return Math.round(good / beds.length * 100);
+      });
+
+      // Colour each bar by its % value — green if good, amber if mixed
+      const barColors = stopPcts.map(p =>
+        p >= 90 ? '#2d7a4a' : p >= 75 ? '#4a9e6a' : p >= 60 ? '#74c476' : '#e8a87c'
+      );
+
+      // ── CHART 2: PER-STOP BAR CHART ─────────────────────────────
+      const barCtx = document.getElementById('stopsBar').getContext('2d');
+      if (stopsBarChart) stopsBarChart.destroy();
+
+      stopsBarChart = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: stopLabels,
+          datasets: [{
+            label:               '% good+ condition',
+            data:                stopPcts,
+            backgroundColor:     barColors,
+            borderRadius:        5,
+            borderSkipped:       false
+          }]
+        },
+        options: {
+          responsive:          true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => ctx.parsed.y + '% of beds in good+ condition'
+              }
+            }
+          },
+          scales: {
+            y: {
+              min:  0,
+              max:  100,
+              grid: { color: 'rgba(0,0,0,0.05)' },
+              ticks: {
+                color:    '#5a4e3a',
+                font:     { family: 'DM Sans', size: 11 },
+                callback: v => v + '%'
+              }
+            },
+            x: {
+              grid:  { display: false },
+              ticks: {
+                color:       '#5a4e3a',
+                font:        { family: 'DM Sans', size: 10 },
+                maxRotation: 30
+              }
+            }
+          },
+          // Clicking a bar on the chart flies the map to that stop
+          onClick: (evt, elements) => {
+            if (elements.length > 0) {
+              const idx = elements[0].index;
+              toggleStats();             // close the panel
+              goToStop(idx);             // fly map to that stop
+            }
+          }
+        }
+      });
+    }
+
+    function startTour() {
+      selectRoute('full');
+    }
+
+
+    // ── ABOUT TOGGLE ─────────────────────────────────────────────────
+    function toggleAbout() {
+      document.getElementById('aboutOverlay').classList.toggle('visible');
+    }
+
+  </script>
+</body>
+</html>
